@@ -34,6 +34,18 @@ class CaptionControllerTest {
         while (!condition()) delay(5)
     }
 
+    @Test fun rebufferPreservesActiveSessionUntilPlaybackStops() {
+        val initial: CaptionStream? = null
+        assertEquals(null, initial.forPlayback(playing = false, rebuffering = true))
+        val first = checkNotNull(initial.forPlayback(playing = true, rebuffering = false))
+        val waiting = first.forPlayback(playing = false, rebuffering = true)
+        assertTrue(waiting === first)
+        assertTrue(waiting.forPlayback(playing = true, rebuffering = false) === first)
+        val stopped = waiting.forPlayback(playing = false, rebuffering = false)
+        assertEquals(null, stopped)
+        assertTrue(stopped.forPlayback(playing = true, rebuffering = false) !== first)
+    }
+
     @Test fun optInHistoryDiscontinuityAndVisibility() = runBlocking {
         val scope = CoroutineScope(coroutineContext + Job())
         val enabled = MutableStateFlow(false)

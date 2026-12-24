@@ -52,6 +52,15 @@ internal class CaptionStream {
     }
 }
 
+// Preserve the decoder and history during rebuffering. Initial buffering
+// must not allocate a decoder before the player has actually started.
+internal fun CaptionStream?.forPlayback(playing: Boolean, rebuffering: Boolean): CaptionStream? =
+    when {
+        playing -> this ?: CaptionStream()
+        rebuffering -> this
+        else -> null
+    }
+
 /** Owned by the shared screen ViewModel. Native work is serialized off the playback thread. */
 internal class CaptionController(
     scope: CoroutineScope,

@@ -44,6 +44,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
 import com.comsat.audio.ComsatApp
 import com.comsat.audio.captions.CaptionStream
+import com.comsat.audio.captions.forPlayback
 import com.comsat.audio.MainActivity
 import com.comsat.audio.R
 import com.comsat.audio.di.AppModule
@@ -485,6 +486,7 @@ class AudioService : Service() {
         atcLabel = label
         atcRetryAttempt = 0
         handler.removeCallbacksAndMessages(atcReconnectToken)
+        atcSpectrumProcessor.captionStream.value = null
         atcPlayer.stop()
         _atcState.value = StreamState(StreamStatus.LOADING)
         atcPlayer.setMediaItem(MediaItem.fromUri(url))
@@ -504,6 +506,7 @@ class AudioService : Service() {
         atcLabel = null
         atcRetryAttempt = 0
         handler.removeCallbacksAndMessages(atcReconnectToken)
+        atcSpectrumProcessor.captionStream.value = null
         atcPlayer.stop()
         atcSpectrumProcessor.reset()
         _atcState.value = StreamState(StreamStatus.IDLE)
@@ -1084,11 +1087,15 @@ class AudioService : Service() {
             )
             .build()
         player.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isAtc) {
-                    atcSpectrumProcessor.captionStream.value =
-                        if (isPlaying && !destroyed) CaptionStream() else null
-                }
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (!isAtc || destroyed) return
+                // Evaluate the final state of the batch. A short rebuffer can
+                // change isPlaying twice without ending this transmission.
+                val stream = atcSpectrumProcessor.captionStream
+                stream.value = stream.value.forPlayback(
+                    playing = player.isPlaying,
+                    rebuffering = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
+                )
             }
 
             override fun onPlaybackStateChanged(state: Int) {
