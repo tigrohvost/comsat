@@ -33,11 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -113,13 +112,14 @@ internal fun AtcCaptions(
     val failed = state.phase == CaptionPhase.ERROR
     val accent = if (failed) colors.error else colors.primary
     val style = MaterialTheme.typography.labelSmall.copy(
+        textAlign = TextAlign.End,
         letterSpacing = 0.25.sp,
         lineHeight = 12.sp,
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
     )
     // Android rounds a paragraph's line height up to a whole pixel.
     val rowHeight = with(LocalDensity.current) { ceil(style.lineHeight.toPx()).toDp() }
-    BoxWithConstraints(Modifier.fillMaxWidth().clipToBounds(), contentAlignment = Alignment.BottomStart) {
+    BoxWithConstraints(Modifier.fillMaxWidth().clipToBounds(), contentAlignment = Alignment.BottomEnd) {
         // Leave the upper portion of even a shallow spectrum visible.
         val rows = if (!compact) 4 else if (maxHeight >= rowHeight * 4) 2 else 1
         if (compact && maxHeight < rowHeight * 2) return@BoxWithConstraints
@@ -132,20 +132,19 @@ internal fun AtcCaptions(
         }
         Box(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).then(action),
-            contentAlignment = Alignment.BottomStart
+            contentAlignment = Alignment.BottomEnd
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth().height(rowHeight * rows).clipToBounds()
                     .background(colors.background.copy(alpha = if (compact) 0.84f else 0.62f))
-                    .drawBehind { drawRect(accent.copy(alpha = 0.65f), size = Size(2.dp.toPx(), size.height)) }
-                    .padding(horizontal = 6.dp),
-                contentAlignment = Alignment.BottomStart
+                    .padding(start = 6.dp),
+                contentAlignment = Alignment.BottomEnd
             ) {
                 if (status != null) {
                     Text(
                         status, style = style, color = accent,
                         maxLines = rows, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.align(Alignment.CenterStart)
+                        modifier = Modifier.fillMaxWidth().align(Alignment.CenterEnd)
                     )
                 } else {
                     // Grow the new transmission from its top edge. The column stays
@@ -162,7 +161,7 @@ internal fun AtcCaptions(
                                     enter = expandVertically(animationSpec = tween(360), expandFrom = Alignment.Top)
                                 ) {
                                     Text(
-                                        line.text, style = style,
+                                        line.text, modifier = Modifier.fillMaxWidth(), style = style,
                                         color = if (line.id == latest) accent else colors.onSurface.copy(alpha = 0.76f)
                                     )
                                 }

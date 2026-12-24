@@ -18,7 +18,7 @@ two faders, one cockpit-inspired interface.</p>
 
 </div>
 
-## ATC captions in 1.8.0
+## ATC captions in 1.8.1
 
 Choose **SETTINGS / SLEEP → ATC captions → ENABLE**. While ATC is playing,
 the same option appears beside the music playback button on the regular panel.
@@ -26,7 +26,8 @@ The first download is about **137 MB**. If interrupted, select **RETRY CAPTIONS*
 in Settings. Verified files stay on the device for the next session.
 
 English transmissions appear at the bottom of the translucent four-line display
-in **COMM 2**. Older lines move up. Tap the display for up to 50 recent messages.
+in **COMM 2**. The text lines up with the right edge of the weather readout above.
+Older lines move up. Tap the display for up to 50 recent messages.
 On compact panels one or two lines overlay the lower part of the spectrum when
 space permits. Music can be off. Speech recognition uses the separate **COMM 1**
 audio feed before volume adjustment. It needs no microphone and sends no audio
@@ -206,8 +207,8 @@ Set the repository secrets `COMSAT_KEYSTORE_BASE64` and
 matching semantic tag:
 
 ```bash
-git tag -a v1.8.0 -m "COMSAT 1.8.0"
-git push origin v1.8.0
+git tag -a v1.8.1 -m "COMSAT 1.8.1"
+git push origin v1.8.1
 ```
 
 The release workflow rejects a tag that does not match the app version. A
