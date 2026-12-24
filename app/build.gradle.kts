@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -30,8 +32,8 @@ android {
         applicationId = "com.comsat.audio"
         minSdk = 26
         targetSdk = 37
-        versionCode = 27
-        versionName = "1.7.4"
+        versionCode = 28
+        versionName = "1.8.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -78,7 +80,30 @@ android {
     }
 }
 
+val sherpa = "com.k2fsa:sherpa-onnx-static-link-onnxruntime:2.0.4@aar"
+val sherpaFiles = configurations.detachedConfiguration(dependencies.create(sherpa))
+val verifySherpa by tasks.registering {
+    inputs.files(sherpaFiles)
+    doLast {
+        val sha = MessageDigest.getInstance("SHA-256")
+        sherpaFiles.singleFile.inputStream().buffered().use { input ->
+            val buffer = ByteArray(65536)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                sha.update(buffer, 0, count)
+            }
+        }
+        val checksum = sha.digest().joinToString("") { "%02x".format(it) }
+        check(checksum == "0a8a733aeec4da28f0a22375606ee1c7d8b9c7125babd707a9a0d4e3a3975087") {
+            "Unexpected sherpa-onnx runtime checksum"
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn(verifySherpa) }
+
 dependencies {
+    implementation(sherpa)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)

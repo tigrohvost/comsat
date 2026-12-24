@@ -18,6 +18,31 @@ two faders, one cockpit-inspired interface.</p>
 
 </div>
 
+## ATC captions in 1.8.0
+
+Choose **SETTINGS / SLEEP → ATC captions → ENABLE**. While ATC is playing,
+the same option appears beside the music playback button on the regular panel.
+The first download is about **137 MB**. If interrupted, select **RETRY CAPTIONS**
+in Settings. Verified files stay on the device for the next session.
+
+English transmissions appear at the bottom of the translucent four-line display
+in **COMM 2**. Older lines move up. Tap the display for up to 50 recent messages.
+On compact panels one or two lines overlay the lower part of the spectrum when
+space permits. Music can be off. Speech recognition uses the separate **COMM 1**
+audio feed before volume adjustment. It needs no microphone and sends no audio
+to a transcription service. Recognition pauses when you leave the player.
+History is held in memory and cleared on a stream change or when captions are disabled.
+
+Captions are for casual listening. Expect errors in callsigns, numbers and
+speaker boundaries. Do not use the text for flight operations.
+
+The app uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) with
+[Silero VAD](https://github.com/snakers4/silero-vad) and an optional
+[OpenATC ASR 110M v2](https://huggingface.co/srinath-exe/openatc-asr-110m)
+model by srinath-exe. The model is distributed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+See [credits and license notices](app/src/main/assets/licenses/).
+
 ## Two channels, one atmosphere
 
 | `COMM 1 · ATC` | `COMM 2 · AMBIENT` | `PANEL` |
@@ -136,6 +161,8 @@ with a SHA-256 checksum.
 
 Requires JDK 21 and Android SDK 37 with Build Tools 37.0.0.
 
+Gradle fetches the pinned sherpa-onnx 2.0.4 Android runtime from GitHub Releases and verifies its SHA-256. The speech models are downloaded separately at runtime.
+
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug
 ./gradlew -Pcomsat.testBuildType=release testReleaseUnitTest lintRelease assembleRelease
@@ -179,8 +206,8 @@ Set the repository secrets `COMSAT_KEYSTORE_BASE64` and
 matching semantic tag:
 
 ```bash
-git tag -a v1.7.4 -m "COMSAT 1.7.4"
-git push origin v1.7.4
+git tag -a v1.8.0 -m "COMSAT 1.8.0"
+git push origin v1.8.0
 ```
 
 The release workflow rejects a tag that does not match the app version. A

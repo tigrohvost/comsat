@@ -43,6 +43,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
 import com.comsat.audio.ComsatApp
+import com.comsat.audio.captions.CaptionStream
 import com.comsat.audio.MainActivity
 import com.comsat.audio.R
 import com.comsat.audio.di.AppModule
@@ -111,6 +112,7 @@ class AudioService : Service() {
     // Live FFT bands per stream (see SpectrumProcessor), tapped pre-fader
     private val atcSpectrumProcessor = SpectrumProcessor(measureLevel = true)
     private val somaSpectrumProcessor = SpectrumProcessor()
+    internal val captionStream: StateFlow<CaptionStream?> get() = atcSpectrumProcessor.captionStream
     val atcSpectrum: StateFlow<FloatArray> get() = atcSpectrumProcessor.bands
     val somaSpectrum: StateFlow<FloatArray> get() = somaSpectrumProcessor.bands
 
@@ -419,6 +421,7 @@ class AudioService : Service() {
         abandonFocus()
         mediaSession.release()
         compositePlayer.release()
+        atcSpectrumProcessor.captionStream.value = null
         atcPlayer.release()
         somaPlayer.release()
         handler.removeCallbacksAndMessages(null)
@@ -1081,6 +1084,13 @@ class AudioService : Service() {
             )
             .build()
         player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isAtc) {
+                    atcSpectrumProcessor.captionStream.value =
+                        if (isPlaying && !destroyed) CaptionStream() else null
+                }
+            }
+
             override fun onPlaybackStateChanged(state: Int) {
                 val stateFlow = if (isAtc) _atcState else _somaState
                 // Chained station: a finished track is not the end of the

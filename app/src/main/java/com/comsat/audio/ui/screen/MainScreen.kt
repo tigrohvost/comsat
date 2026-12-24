@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import android.os.SystemClock
 import com.comsat.audio.service.sleepTimeText
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.background
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.comsat.audio.BuildConfig
 import com.comsat.audio.data.model.StreamState
+import com.comsat.audio.ui.components.AtcCaptions
 import com.comsat.audio.ui.components.AtisReadout
 import com.comsat.audio.ui.components.AvionicsModule
 import com.comsat.audio.ui.components.FooterPlacard
@@ -94,6 +96,12 @@ fun MainScreen(
     val sleepRemaining by viewModel.sleepRemaining.collectAsStateWithLifecycle()
     val atisFailed by viewModel.atisRequestFailed.collectAsStateWithLifecycle()
     val atisLastSuccess by viewModel.atisLastSuccess.collectAsStateWithLifecycle()
+    val captions by viewModel.captions.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.setCaptionsVisible(true)
+        onPauseOrDispose { viewModel.setCaptionsVisible(false) }
+    }
 
     Box(
         modifier = Modifier
@@ -192,7 +200,16 @@ fun MainScreen(
                             channel = "ambient",
                             hasSource = station != null,
                             compact = compact,
-                            combinedControls = combinedControls
+                            combinedControls = combinedControls,
+                            captionContent = {
+                                AtcCaptions(
+                                    state = captions,
+                                    atcActive = atcState.isActive,
+                                    compact = combinedControls,
+                                    onEnable = { viewModel.setCaptionsEnabled(true) },
+                                    onRetry = viewModel::retryCaptions
+                                )
+                            }
                         )
                     }
                 }
@@ -372,7 +389,8 @@ private fun ColumnScope.StreamModuleBody(
     hasSource: Boolean,
     compact: Boolean,
     combinedControls: Boolean,
-    cornerContent: (@Composable () -> Unit)? = null
+    cornerContent: (@Composable () -> Unit)? = null,
+    captionContent: (@Composable () -> Unit)? = null
 ) {
     val toggleDescription = when {
         state.canPause -> "Pause $channel"
@@ -419,13 +437,17 @@ private fun ColumnScope.StreamModuleBody(
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        SpectrumBar(
-            bands = spectrum,
-            active = state.isActive,
-            volume = volume,
-            accent = accent,
-            modifier = Modifier.weight(1f).fillMaxHeight()
-        )
+        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomStart) {
+            SpectrumBar(
+                bands = spectrum,
+                active = state.isActive,
+                volume = volume,
+                accent = accent,
+                modifier = Modifier.fillMaxSize()
+            )
+            // Compact panels have no transport row. Keep the overlay within the FFT area.
+            if (combinedControls) captionContent?.invoke()
+        }
         if (combinedControls) cornerContent?.invoke()
     }
 
@@ -475,8 +497,12 @@ private fun ColumnScope.StreamModuleBody(
                 onClick = onToggle,
                 description = toggleDescription
             )
-            Spacer(modifier = Modifier.weight(1f))
-            cornerContent?.invoke()
+            if (captionContent != null) {
+                Box(Modifier.weight(1f).padding(start = 8.dp)) { captionContent() }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
+                cornerContent?.invoke()
+            }
         }
     }
 

@@ -11,6 +11,8 @@ import android.net.NetworkCapabilities
 import android.os.IBinder
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.comsat.audio.captions.CaptionController
+import com.comsat.audio.captions.CaptionModels
 import com.comsat.audio.data.model.Airport
 import com.comsat.audio.data.model.AtisData
 import com.comsat.audio.data.model.SavedMix
@@ -52,6 +54,7 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     private val airportCatalog: AirportCatalog,
     application: Application,
+    captionModels: CaptionModels,
     private val liveAtcRepo: LiveAtcRepository,
     private val somaRepo: SomaFmRepository,
     private val settingsRepo: SettingsRepository,
@@ -64,6 +67,21 @@ class MainViewModel @Inject constructor(
         get() = serviceFlow.value
         set(value) { serviceFlow.value = value }
     val settings = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+    private val captionController = CaptionController(
+        scope = viewModelScope,
+        enabled = settings.map { it.captionsEnabled },
+        source = serviceFlow.flatMapLatest { it?.captionStream ?: flowOf(null) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null),
+        prepare = captionModels::prepare
+    )
+    val captions = captionController.state
+
+    fun setCaptionsVisible(visible: Boolean) = captionController.setVisible(visible)
+    fun retryCaptions() = captionController.retry()
+    fun setCaptionsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepo.setCaptionsEnabled(enabled) }
+    }
+
     val sleepRemaining = serviceFlow.flatMapLatest { it?.sleepRemaining ?: flowOf(null) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     private var serviceBound = false

@@ -34,6 +34,7 @@ data class AppSettings(
     val mixes: List<SavedMix> = emptyList(),
     val atcDuckingEnabled: Boolean = false,
     val atcDuckingDepth: Float = 0.5f,
+    val captionsEnabled: Boolean = false,
     val mapMotionEnabled: Boolean = true
 )
 
@@ -55,6 +56,7 @@ class SettingsRepository @Inject constructor(
         val MIXES = stringPreferencesKey("mixes")
         val ATC_DUCKING = booleanPreferencesKey("atc_ducking")
         val DUCKING_DEPTH = floatPreferencesKey("ducking_depth")
+        val CAPTIONS = booleanPreferencesKey("atc_captions")
         val MAP_MOTION = booleanPreferencesKey("map_motion")
     }
 
@@ -75,6 +77,7 @@ class SettingsRepository @Inject constructor(
             mixes = MixStorage.mixes(prefs[Keys.MIXES]),
             atcDuckingEnabled = prefs[Keys.ATC_DUCKING] ?: false,
             atcDuckingDepth = (prefs[Keys.DUCKING_DEPTH] ?: 0.5f).coerceIn(0f, 1f),
+            captionsEnabled = prefs[Keys.CAPTIONS] ?: false,
             mapMotionEnabled = prefs[Keys.MAP_MOTION] ?: true
         )
     }
@@ -145,6 +148,10 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setDuckingDepth(depth: Float) {
         context.dataStore.edit { it[Keys.DUCKING_DEPTH] = depth.coerceIn(0f, 1f) }
+    }
+
+    suspend fun setCaptionsEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.CAPTIONS] = enabled }
     }
 
     suspend fun setMapMotion(enabled: Boolean) {

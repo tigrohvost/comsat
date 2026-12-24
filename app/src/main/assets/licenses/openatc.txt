@@ -1,0 +1,10 @@
+Optional English speech model, downloaded unmodified on request
+OpenATC ATC-ASR 110M v2 by srinath-exe
+https://huggingface.co/srinath-exe/openatc-asr-110m/tree/f46cdacc73b16540119b7f97f80915aa581e4a83
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Based on NVIDIA Parakeet TDT-CTC 110M
+https://huggingface.co/nvidia/parakeet-tdt_ctc-110m
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/

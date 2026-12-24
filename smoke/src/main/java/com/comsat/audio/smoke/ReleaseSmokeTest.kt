@@ -111,6 +111,7 @@ class ReleaseSmokeTest {
         openUtility("SETTINGS / SLEEP")
         setting("Animate background map").click()
         setting("Lower music during ATC").click()
+        verifyCaptionConsent()
         click(By.pkg(TARGET_PACKAGE).desc("Back"))
 
         // Kill the process as well as its activity; persistence must survive
@@ -215,6 +216,19 @@ class ReleaseSmokeTest {
     private fun openUtility(title: String) {
         click(By.descStartsWith("Select theme:"))
         click(By.text(title))
+    }
+
+    private fun verifyCaptionConsent() {
+        val captions = setting("ATC captions")
+        assertFalse("Captions must be opt-in", captions.isChecked)
+        captions.click()
+        visible(By.text("ENABLE ATC CAPTIONS?"))
+        visible(By.textContains("137 MB"))
+        screenshot("atc-captions-consent")
+        click(By.text("CANCEL"))
+        assertTrue("Caption dialog stayed open",
+            device.wait(Until.gone(By.text("ENABLE ATC CAPTIONS?")), 5_000))
+        assertFalse("Cancel unexpectedly enabled captions", setting("ATC captions").isChecked)
     }
 
     private fun verifySavedMixAndTimer() {

@@ -22,3 +22,6 @@
     @com.google.gson.annotations.SerializedName <fields>;
     <init>(...);
 }
+
+# sherpa-onnx JNI resolves config fields, constructors and result types by name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }

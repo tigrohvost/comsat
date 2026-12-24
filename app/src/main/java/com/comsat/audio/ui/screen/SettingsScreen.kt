@@ -15,7 +15,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.comsat.audio.captions.CaptionPhase
 import com.comsat.audio.service.sleepTimeText
+import com.comsat.audio.ui.components.CaptionConsent
 import com.comsat.audio.viewmodel.MainViewModel
 
 @Composable
@@ -24,6 +26,17 @@ fun SettingsScreen(navController: NavController, viewModel: MainViewModel) {
     val remaining by viewModel.sleepRemaining.collectAsStateWithLifecycle()
     val atc by viewModel.atcState.collectAsStateWithLifecycle()
     val soma by viewModel.somaState.collectAsStateWithLifecycle()
+    val captions by viewModel.captions.collectAsStateWithLifecycle()
+    var confirmCaptions by rememberSaveable { mutableStateOf(false) }
+    if (confirmCaptions) {
+        CaptionConsent(
+            onEnable = {
+                confirmCaptions = false
+                viewModel.setCaptionsEnabled(true)
+            },
+            onDismiss = { confirmCaptions = false }
+        )
+    }
     var minutes by rememberSaveable { mutableStateOf("") }
     val customMinutes = minutes.toIntOrNull()?.takeIf { it in 1..1440 }
     Scaffold(topBar = { UtilityHeader("SETTINGS") { navController.popBackStack() } }) { padding ->
@@ -59,6 +72,28 @@ fun SettingsScreen(navController: NavController, viewModel: MainViewModel) {
             }
             HorizontalDivider()
             SettingSwitch("Animate background map", settings.mapMotionEnabled, viewModel::setMapMotion)
+            HorizontalDivider()
+            SettingSwitch("ATC captions", captions.enabled) { enable ->
+                if (enable) confirmCaptions = true else viewModel.setCaptionsEnabled(false)
+            }
+            when (captions.phase) {
+                CaptionPhase.DOWNLOADING -> {
+                    Text("Downloading English model · ${captions.percent}%")
+                    LinearProgressIndicator(
+                        progress = { captions.percent / 100f },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                CaptionPhase.ERROR -> {
+                    Text("Captions unavailable. Check your connection and device storage.",
+                        color = MaterialTheme.colorScheme.error)
+                    OutlinedButton(onClick = viewModel::retryCaptions) { Text("RETRY CAPTIONS") }
+                }
+                CaptionPhase.READY, CaptionPhase.LISTENING ->
+                    Text("English model ready. Play ATC and tap the captions in COMM 2 to read recent transmissions.")
+                CaptionPhase.OFF ->
+                    Text("Show English radio transcripts on the player. First use downloads about 137 MB.")
+            }
         }
     }
 }

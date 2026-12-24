@@ -1,6 +1,7 @@
 package com.comsat.audio.service
 
 import androidx.media3.common.util.UnstableApi
+import com.comsat.audio.captions.CaptionStream
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +30,7 @@ class SpectrumProcessor(private val measureLevel: Boolean = false) : TeeAudioPro
         private val ZERO = FloatArray(BANDS)
     }
 
+    internal val captionStream = MutableStateFlow<CaptionStream?>(null)
     private val _bands = MutableStateFlow(ZERO)
     val bands: StateFlow<FloatArray> = _bands
 
@@ -54,6 +56,7 @@ class SpectrumProcessor(private val measureLevel: Boolean = false) : TeeAudioPro
 
     override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
         // Encoding is always ENCODING_PCM_16BIT at this point in the sink chain.
+        captionStream.value?.discontinuity()
         this.sampleRate = sampleRateHz
         this.channelCount = channelCount
         windowPos = 0
@@ -70,10 +73,15 @@ class SpectrumProcessor(private val measureLevel: Boolean = false) : TeeAudioPro
         val now = android.os.SystemClock.elapsedRealtime()
         val buf = buffer.asShortBuffer()
         val frames = buf.remaining() / channelCount
+        // Only COMM 1 can have a caption stream. Copy the mono samples before
+        // Media3 reuses the buffer, and never wait for speech decoding here.
+        val stream = captionStream.value
+        val mono = if (stream?.listening == true && frames > 0) FloatArray(frames) else null
         for (f in 0 until frames) {
             var acc = 0
             for (c in 0 until channelCount) acc += buf.get(f * channelCount + c).toInt()
             val sample = acc / (channelCount * 32768f)
+            if (mono != null) mono[f] = sample
             if (measureLevel) {
                 levelSum += sample.toDouble() * sample
                 levelSamples++
@@ -89,6 +97,7 @@ class SpectrumProcessor(private val measureLevel: Boolean = false) : TeeAudioPro
                 windowPos = (windowPos + 1) % window.size
             }
         }
+        if (mono != null) stream?.offer(mono, sampleRate)
         if (!spectrumNeeded) {
             samplesSinceEmit = 0
             return
